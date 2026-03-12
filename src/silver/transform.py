@@ -56,6 +56,7 @@ def normalize_customer_name_against_master(order_name, valid_customer_names):
 
     return name
 
+
 def align_order_customer_names(orders_df: pd.DataFrame,
                                customers_df: pd.DataFrame) -> pd.DataFrame:
     orders_df = orders_df.copy()
@@ -149,6 +150,20 @@ def transform_order_items(df: pd.DataFrame) -> pd.DataFrame:
     return df
 
 
+def transform_products(df: pd.DataFrame) -> pd.DataFrame:
+    df = df.copy()
+
+    df["Product"] = pd.to_numeric(df["Product"], errors="coerce").astype("Int64")
+    df["Title"] = df["Title"].astype("string").str.strip()
+    df["Category"] = df["Category"].astype("string").str.strip()
+
+    df["Cost"] = pd.to_numeric(df["Cost"], errors="coerce")
+
+    df = df.drop_duplicates()
+
+    return df
+
+
 def load_table(conn: sqlite3.Connection, table_name: str) -> pd.DataFrame:
     return pd.read_sql_query(f"SELECT * FROM {table_name}", conn)
 
@@ -161,4 +176,4 @@ def run_silver(conn: sqlite3.Connection) -> None:
     slv_orders = align_order_customer_names(slv_orders, slv_customers)
     slv_stores = transform_stores(tables["stg_stores"])
     slv_order_items = transform_order_items(tables["stg_order_items"])
-    print(sorted(slv_order_items["Product"].dropna().astype("string").str.strip().unique()))
+    slv_products = transform_products(tables["stg_products"])
