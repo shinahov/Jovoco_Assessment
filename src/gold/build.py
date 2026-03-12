@@ -1,9 +1,45 @@
 import pandas as pd
+import hashlib
+
+# overkill aber ich denke das ist gut
+def make_surrogate_key(prefix: str, value) -> int:
+    raw = f"{prefix}|{value}"
+    digest = hashlib.md5(raw.encode("utf-8")).hexdigest()
+    return int(digest[:12], 16)
 
 
 def load_table(conn, table_name: str) -> pd.DataFrame:
     query = f"SELECT * FROM {table_name}"
     return pd.read_sql_query(query, conn)
+
+
+def write_table(conn, df: pd.DataFrame, table_name: str) -> None:
+    df.to_sql(table_name, conn, if_exists="replace", index=False)
+
+
+def build_dim_product(products_df: pd.DataFrame) -> pd.DataFrame:
+    df = products_df.copy()
+
+    df = df.rename(
+        columns={
+            "Product": "product_id_src",
+            "Title": "product_name",
+            "Category": "category",
+            "Cost": "cost",
+        }
+    )
+
+    df = df[
+        ["product_id_src", "product_name", "category", "cost"]
+    ].drop_duplicates()
+
+    df["product_key"] = df["product_id_src"].apply(lambda x: make_surrogate_key("product", x))
+
+    df = df[
+        ["product_key", "product_id_src", "product_name", "category", "cost"]
+    ]
+
+    return df
 
 
 def run_gold(conn):
@@ -23,16 +59,7 @@ def run_gold(conn):
     customers_df = tables["slv_customers"]
     stores_df = tables["slv_stores"]
 
-    print("Gold input loaded:")
-    print("slv_orders:", orders_df.shape)
-    print("slv_order_items:", order_items_df.shape)
-    print("slv_products:", products_df.shape)
-    print("slv_customers:", customers_df.shape)
-    print("slv_stores:", stores_df.shape)
+    dim_product_df = build_dim_product(products_df)
+    write_table(conn, dim_product_df, "gold_dim_product")
 
-    print("\nColumns:")
-    print("slv_orders:", list(orders_df.columns))
-    print("slv_order_items:", list(order_items_df.columns))
-    print("slv_products:", list(products_df.columns))
-    print("slv_customers:", list(customers_df.columns))
-    print("slv_stores:", list(stores_df.columns))
+    conn.commit()
