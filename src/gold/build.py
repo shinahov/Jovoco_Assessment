@@ -101,7 +101,7 @@ def build_dim_store(stores_df: pd.DataFrame) -> pd.DataFrame:
         ["store_id_src", "store_name", "city", "region"]
     ].drop_duplicates()
 
-    df["store_key"] = 3000 + df["store_id_src"].apply(lambda x: make_surrogate_key("store", x))
+    df["store_key"] = df["store_id_src"].apply(lambda x: make_surrogate_key("store", x))
 
     df = df[
         ["store_key", "store_id_src", "store_name", "city", "region"]
