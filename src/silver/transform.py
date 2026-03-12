@@ -134,6 +134,21 @@ def transform_orders(df: pd.DataFrame) -> pd.DataFrame:
     return df
 
 
+def transform_order_items(df: pd.DataFrame) -> pd.DataFrame:
+    df = df.copy()
+
+    df["Item"] = pd.to_numeric(df["Item"], errors="coerce").astype("Int64")
+    df["Order"] = pd.to_numeric(df["Order"], errors="coerce").astype("Int64")
+    df["Product"] = df["Product"].astype("string").str.strip()
+
+    df["Qty"] = pd.to_numeric(df["Qty"], errors="coerce").astype("Int64")
+    df["Price"] = pd.to_numeric(df["Price"], errors="coerce")
+
+    df = df.drop_duplicates()
+
+    return df
+
+
 def load_table(conn: sqlite3.Connection, table_name: str) -> pd.DataFrame:
     return pd.read_sql_query(f"SELECT * FROM {table_name}", conn)
 
@@ -145,5 +160,5 @@ def run_silver(conn: sqlite3.Connection) -> None:
     slv_customers = transform_customers(tables["stg_customers"])
     slv_orders = align_order_customer_names(slv_orders, slv_customers)
     slv_stores = transform_stores(tables["stg_stores"])
-    print(slv_stores)
-
+    slv_order_items = transform_order_items(tables["stg_order_items"])
+    print(sorted(slv_order_items["Product"].dropna().astype("string").str.strip().unique()))
