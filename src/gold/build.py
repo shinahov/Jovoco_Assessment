@@ -85,6 +85,31 @@ def build_dim_customer(customers_df: pd.DataFrame) -> pd.DataFrame:
     return df
 
 
+def build_dim_store(stores_df: pd.DataFrame) -> pd.DataFrame:
+    df = stores_df.copy()
+
+    df = df.rename(
+        columns={
+            "Store": "store_id_src",
+            "Title": "store_name",
+            "City": "city",
+            "Region": "region",
+        }
+    )
+
+    df = df[
+        ["store_id_src", "store_name", "city", "region"]
+    ].drop_duplicates()
+
+    df["store_key"] = 3000 + df["store_id_src"].apply(lambda x: make_surrogate_key("store", x))
+
+    df = df[
+        ["store_key", "store_id_src", "store_name", "city", "region"]
+    ]
+
+    return df
+
+
 def run_gold(conn):
     table_names = [
         "slv_orders",
@@ -104,8 +129,10 @@ def run_gold(conn):
 
     dim_product_df = build_dim_product(products_df)
     dim_customer_df = build_dim_customer(customers_df)
+    dim_store_df = build_dim_store(stores_df)
 
     write_table(conn, dim_product_df, "gold_dim_product")
     write_table(conn, dim_customer_df, "gold_dim_customer")
+    write_table(conn, dim_store_df, "gold_dim_store")
 
     conn.commit()
