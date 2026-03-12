@@ -1,6 +1,7 @@
 import pandas as pd
 import hashlib
 
+
 # overkill aber ich denke das ist gut
 def make_surrogate_key(prefix: str, value) -> int:
     raw = f"{prefix}|{value}"
@@ -42,6 +43,48 @@ def build_dim_product(products_df: pd.DataFrame) -> pd.DataFrame:
     return df
 
 
+def build_dim_customer(customers_df: pd.DataFrame) -> pd.DataFrame:
+    df = customers_df.copy()
+
+    df = df.rename(
+        columns={
+            "CustomerID": "customer_id_src",
+            "Name": "customer_name",
+            "City": "city",
+            "Type": "customer_type",
+            "Registration Date": "registration_date",
+        }
+    )
+
+    df = df[
+        [
+            "customer_id_src",
+            "customer_name",
+            "city",
+            "customer_type",
+            "registration_date",
+        ]
+    ].drop_duplicates()
+
+    df["registration_date"] = pd.to_datetime(
+        df["registration_date"], errors="coerce"
+    ).dt.date
+    df["customer_key"] = df["customer_id_src"].apply(lambda x: make_surrogate_key("customer", x))
+
+    df = df[
+        [
+            "customer_key",
+            "customer_id_src",
+            "customer_name",
+            "city",
+            "customer_type",
+            "registration_date",
+        ]
+    ]
+
+    return df
+
+
 def run_gold(conn):
     table_names = [
         "slv_orders",
@@ -60,6 +103,9 @@ def run_gold(conn):
     stores_df = tables["slv_stores"]
 
     dim_product_df = build_dim_product(products_df)
+    dim_customer_df = build_dim_customer(customers_df)
+
     write_table(conn, dim_product_df, "gold_dim_product")
+    write_table(conn, dim_customer_df, "gold_dim_customer")
 
     conn.commit()
