@@ -14,7 +14,7 @@ def load_raw_data(csv_path: Path, conn: sqlite3.Connection) -> None:
     # create table name from file name
     table_name = f"stg_{csv_path.stem}"
 
-    #read and save data idempotent
+    # read and save data idempotent
     data_frame = pd.read_csv(csv_path, dtype=str)
     data_frame.to_sql(table_name, conn, if_exists="replace", index=False)
 
@@ -27,7 +27,7 @@ def run_bronze(conn: sqlite3.Connection) -> None:
     if not csv_files:
         raise FileNotFoundError(f"No CSV files found in {RAW_DATA_DIR}")
 
-    #Load data in db
+    # Load data in db
     for csv_path in csv_files:
         load_raw_data(csv_path, conn)
 
