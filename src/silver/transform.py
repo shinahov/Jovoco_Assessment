@@ -35,6 +35,57 @@ def parse_mixed_date(value):
 
     return pd.NaT
 
+
+def normalize_customer_name_against_master(order_name, valid_customer_names):
+    if pd.isna(order_name):
+        return pd.NA
+
+    name = str(order_name).strip()
+    parts = name.split()
+
+    if name in valid_customer_names:
+        return name
+
+    if len(parts) == 2:
+        swapped = f"{parts[1]} {parts[0]}"
+        if swapped in valid_customer_names:
+            return swapped
+    else:
+        # not found
+        return pd.NA
+
+    return name
+
+def align_order_customer_names(orders_df: pd.DataFrame,
+                               customers_df: pd.DataFrame) -> pd.DataFrame:
+    orders_df = orders_df.copy()
+
+    valid_customer_names = set(
+        customers_df["Name"]
+        .dropna()
+        .astype("string")
+        .str.strip()
+        .tolist()
+    )
+
+    orders_df["Customer Name"] = orders_df["Customer Name"].apply(
+        lambda x: normalize_customer_name_against_master(x, valid_customer_names)
+    )
+
+    return orders_df
+
+
+def transform_customers(df: pd.DataFrame) -> pd.DataFrame:
+    df = df.copy()
+
+    df["Name"] = df["Name"].astype("string").str.strip()
+    df["City"] = df["City"].astype("string").str.strip().str.lower()
+    df["Type"] = df["Type"].astype("string").str.strip().str.lower()
+    df["Registration Date"] = df["Registration Date"].apply(parse_mixed_date)
+
+    return df
+
+
 def transform_orders(df: pd.DataFrame) -> pd.DataFrame:
     df = df.copy()
 
@@ -47,8 +98,6 @@ def transform_orders(df: pd.DataFrame) -> pd.DataFrame:
     return df
 
 
-
-
 def load_table(conn: sqlite3.Connection, table_name: str) -> pd.DataFrame:
     return pd.read_sql_query(f"SELECT * FROM {table_name}", conn)
 
@@ -56,4 +105,7 @@ def load_table(conn: sqlite3.Connection, table_name: str) -> pd.DataFrame:
 def run_silver(conn: sqlite3.Connection) -> None:
     tables = {name: load_table(conn, name) for name in table_names}
 
-    slv_order = transform_orders(tables["stg_orders"])
+    slv_orders = transform_orders(tables["stg_orders"])
+    slv_customers = transform_customers(tables["stg_customers"])
+    slv_orders = align_order_customer_names(slv_orders, slv_customers)
+
