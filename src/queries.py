@@ -28,8 +28,41 @@ WHERE rn <= 5
 ORDER BY region, total_revenue DESC;
 """
 
+query_3group =  """
+    WITH customer_sales AS (
+    SELECT
+        c.customer_key,
+        c.customer_name,
+        SUM(f.revenue) AS total_revenue
+    FROM gold_fact_sales f
+    JOIN gold_dim_customer c ON f.customer_key = c.customer_key
+    GROUP BY c.customer_key, c.customer_name
+),
+segmented AS (
+    SELECT
+        customer_key,
+        customer_name,
+        total_revenue,
+        NTILE(3) OVER (ORDER BY total_revenue DESC) AS segment_no
+    FROM customer_sales
+)
+SELECT
+    customer_key,
+    customer_name,
+    total_revenue,
+    CASE
+        WHEN segment_no = 1 THEN 'High Value'
+        WHEN segment_no = 2 THEN 'Mid Value'
+        ELSE 'Low Value'
+    END AS customer_segment
+FROM segmented
+ORDER BY total_revenue DESC;
+"""
+
 try:
     df_top5 = pd.read_sql_query(query_top5, conn)
+    df_3group = pd.read_sql_query(query_3group, conn)
     print(df_top5)
+    print(df_3group)
 finally:
     conn.close()
