@@ -86,6 +86,42 @@ def transform_customers(df: pd.DataFrame) -> pd.DataFrame:
     return df
 
 
+def transform_stores(df: pd.DataFrame) -> pd.DataFrame:
+    df = df.copy()
+
+    df["Store"] = pd.to_numeric(df["Store"], errors="coerce").astype("Int64")
+    df["Title"] = df["Title"].astype("string").str.strip().str.title()
+    df["City"] = df["City"].astype("string").str.strip().str.title()
+    df["Region"] = df["Region"].astype("string").str.strip()
+
+    df = df.drop_duplicates(subset=["Store"], keep="first")
+
+    region_map = {
+        "North": "Nord",
+        "South": "Süd",
+        "East": "Ost",
+        "West": "West",
+        "Mitte": "Mitte",
+        "Nord": "Nord",
+        "Süd": "Süd",
+        "Ost": "Ost",
+    }
+
+    def fill_region(row):
+        if pd.notna(row["Region"]) and str(row["Region"]).strip() != "":
+            return row["Region"]
+
+        parts = str(row["Title"]).split()
+        if len(parts) >= 2:
+            return region_map.get(parts[1], pd.NA)
+
+        return pd.NA
+
+    df["Region"] = df.apply(fill_region, axis=1)
+
+    return df
+
+
 def transform_orders(df: pd.DataFrame) -> pd.DataFrame:
     df = df.copy()
 
@@ -108,4 +144,6 @@ def run_silver(conn: sqlite3.Connection) -> None:
     slv_orders = transform_orders(tables["stg_orders"])
     slv_customers = transform_customers(tables["stg_customers"])
     slv_orders = align_order_customer_names(slv_orders, slv_customers)
+    slv_stores = transform_stores(tables["stg_stores"])
+    print(slv_stores)
 

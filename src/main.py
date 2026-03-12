@@ -7,6 +7,7 @@ from silver import run_silver
 BASE_DIR = Path(__file__).resolve().parent.parent
 DB_PATH = BASE_DIR / "database" / "warehouse.db"
 
+
 def main():
     conn = sqlite3.connect(str(DB_PATH))
     try:

@@ -6,6 +6,7 @@ import pandas as pd
 BASE_DIR = Path(__file__).resolve().parent.parent.parent
 RAW_DATA_DIR = BASE_DIR / "data"
 
+
 def load_raw_data(csv_path: Path, conn: sqlite3.Connection) -> None:
     # Check if File exists
     if not csv_path.exists():
