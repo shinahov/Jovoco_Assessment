@@ -11,6 +11,9 @@ table_names = [
 ]
 
 
+def write_table(conn: sqlite3.Connection, df: pd.DataFrame, table_name: str) -> None:
+    df.to_sql(table_name, conn, if_exists="replace", index=False)
+
 def parse_mixed_date(value):
     if pd.isna(value):
         return pd.NaT
@@ -177,3 +180,11 @@ def run_silver(conn: sqlite3.Connection) -> None:
     slv_stores = transform_stores(tables["stg_stores"])
     slv_order_items = transform_order_items(tables["stg_order_items"])
     slv_products = transform_products(tables["stg_products"])
+
+    write_table(conn, slv_orders, "slv_orders")
+    write_table(conn, slv_customers, "slv_customers")
+    write_table(conn, slv_stores, "slv_stores")
+    write_table(conn, slv_order_items, "slv_order_items")
+    write_table(conn, slv_products, "slv_products")
+
+    conn.commit()
